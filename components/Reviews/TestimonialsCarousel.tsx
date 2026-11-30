@@ -1,92 +1,225 @@
+/*! Temlis · Portrait Photo Quote Slider · licensed to tmfp_luxdzobgxy3xz7fb · temlis.com/license */
+// Domea family section, restyled to match this site.
 "use client";
 
-import { Swiper, SwiperSlide } from "swiper/react";
-import { Pagination } from "swiper/modules";
-import "swiper/css";
-import "swiper/css/pagination";
+import { PointerEvent, useEffect, useRef, useState } from "react";
 import { MdOutlineStar } from "react-icons/md";
-import { FaArrowLeft, FaArrowRight } from "react-icons/fa";
 import TestimonalsData from "../data/TestimonialsData";
-import { useRef, useState } from "react";
-import { Swiper as SwiperType } from "swiper";
+import styles from "./TestimonialsCarousel.module.css";
+
+const scrollBehavior = (): ScrollBehavior =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 
 export default function TestimonialsCarousel() {
-  const swiperRef = useRef<SwiperType | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ x: number; left: number } | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [ends, setEnds] = useState({ atStart: true, atEnd: false });
+
+  // Anything still below the fold fades in the first time it scrolls into view.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const items = Array.from(root.querySelectorAll<HTMLElement>("[data-reveal]")).filter(
+      (el) => el.getBoundingClientRect().top > window.innerHeight,
+    );
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        let order = 0;
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const el = entry.target as HTMLElement;
+          observer.unobserve(el);
+          el.style.setProperty("--reveal-delay", `${order++ * 120}ms`);
+          el.setAttribute("data-in", "");
+        }
+      },
+      { rootMargin: "0px 0px -12% 0px" },
+    );
+
+    items.forEach((el) => {
+      el.setAttribute("data-armed", "");
+      observer.observe(el);
+    });
+
+    return () => {
+      observer.disconnect();
+      items.forEach((el) => {
+        el.removeAttribute("data-armed");
+        el.removeAttribute("data-in");
+      });
+    };
+  }, []);
+
+  const currentSlide = () => {
+    const track = trackRef.current!;
+    return Math.round(track.scrollLeft / track.clientWidth);
+  };
+
+  // Follows arrows, swipes and drags alike. The 2px allows for fractional scroll positions.
+  const handleScroll = () => {
+    const track = trackRef.current!;
+    setActiveIndex(currentSlide());
+    setEnds({
+      atStart: track.scrollLeft <= 2,
+      atEnd: track.scrollLeft >= track.scrollWidth - track.clientWidth - 2,
+    });
+  };
+
+  // No wrapping: the scroll area itself stops at the first and last review.
+  const goTo = (index: number) => {
+    const track = trackRef.current;
+    if (!track) return;
+    track.scrollTo({ left: index * track.clientWidth, behavior: scrollBehavior() });
+  };
+
+  // Touch screens swipe natively; this adds dragging with a mouse.
+  const startDrag = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    dragRef.current = { x: e.clientX, left: e.currentTarget.scrollLeft };
+    e.currentTarget.setAttribute("data-dragging", "");
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const drag = (e: PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current) return;
+    e.currentTarget.scrollLeft = dragRef.current.left - (e.clientX - dragRef.current.x);
+  };
+
+  const endDrag = (e: PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current) return;
+    dragRef.current = null;
+    const index = currentSlide();
+    e.currentTarget.removeAttribute("data-dragging");
+    goTo(index);
+  };
 
   return (
-    <div className="flex flex-col gap-8 w-full items-center justify-center overflow-hidden pt-4 px-4 lg:pb-4">
-      <Swiper
-        onSwiper={(swiper) => (swiperRef.current = swiper)}
-        onSlideChange={(swiper) => setActiveIndex(swiper.realIndex)}
-        spaceBetween={24}
-        slidesPerView={1}
-        loop
-        modules={[Pagination]}
-        className="w-full pb-10"
+    <div ref={rootRef} className="flex w-full justify-center gap-6 lg:gap-10">
+      {/* Photo beside the review (tablet and up), cross-fading with each slide */}
+      <div
+        data-reveal="image"
+        className={`${styles.reveal} relative hidden shrink-0 md:block md:aspect-[312/476] md:w-[40%] lg:aspect-auto lg:min-h-119 lg:w-78`}
       >
-        {TestimonalsData.map((review) => {
-          return (
-            <SwiperSlide>
-              <div className="flex flex-col items-center justify-center text-center gap-8 lg:flex-row lg:items-stretch xl:gap-20">
-                <figure className="w-full max-w-[320px] h-90 sm:h-100 md:h-110 lg:120 lg:w-80 shrink-0">
-                  <img
-                    src={review.image}
-                    alt=""
-                    className="w-full h-full rounded-3xl object-cover object-center"
-                  />
-                </figure>
+        {TestimonalsData.map((review, i) => (
+          <img
+            key={review.id}
+            src={review.image}
+            alt=""
+            className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 ${
+              i === activeIndex ? "opacity-100" : "opacity-0"
+            }`}
+          />
+        ))}
+      </div>
 
-                {/* Testimonial Info */}
-                <div className="flex flex-col gap-8 justify-start lg:w-1/2 py-2 text-center lg:text-start lg:items-start w-full">
-                  <div className="flex items-center justify-center lg:justify-start gap-2 text-[#FFC107]">
-                    <MdOutlineStar className="text-4xl" />
-                    <MdOutlineStar className="text-4xl" />
-                    <MdOutlineStar className="text-4xl" />
-                    <MdOutlineStar className="text-4xl" />
-                    <MdOutlineStar className="text-4xl" />
-                  </div>
-                  <p>{review.description}</p>
-                  <h2 className="font-heading text-[40px] md:text-[50px] leading-14">
-                    {review.name}
-                  </h2>
-                </div>
-              </div>
-            </SwiperSlide>
-          );
-        })}
-      </Swiper>
+      <div className="relative flex min-w-0 flex-1 flex-col items-start gap-5 lg:flex-[0_1_39.75rem]">
+        <div
+          data-reveal="stars"
+          role="img"
+          aria-label="5 out of 5 stars"
+          className={`${styles.reveal} inline-flex gap-2 rounded-3xl bg-[#FDECEF] px-2 py-1 text-base text-[#FFC107]`}
+        >
+          <MdOutlineStar />
+          <MdOutlineStar />
+          <MdOutlineStar />
+          <MdOutlineStar />
+          <MdOutlineStar />
+        </div>
 
-      <div className="flex flex-col items-center gap-6 sm:flex-row sm:justify-between w-full">
-        {/* Left & Right */}
-        <div className="flex gap-2 bg-[#EEC5C5] rounded-full p-1">
+        <div data-reveal className={`${styles.reveal} flex w-full flex-1`}>
           <div
-            onClick={() => swiperRef.current?.slidePrev()}
-            className="bg-[#923232] p-2 rounded-full cursor-pointer hover:bg-[#712626] transition-colors duration-300"
+            ref={trackRef}
+            tabIndex={0}
+            role="region"
+            aria-label="Customer reviews"
+            onScroll={handleScroll}
+            onPointerDown={startDrag}
+            onPointerMove={drag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            className={`${styles.track} flex w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain`}
           >
-            <FaArrowLeft className="text-2xl  text-[#FFFFFF]" />
-          </div>
-          <div
-            onClick={() => swiperRef.current?.slideNext()}
-            className="bg-[#923232] p-2 rounded-full cursor-pointer hover:bg-[#712626] transition-colors duration-300"
-          >
-            <FaArrowRight className="text-2xl  text-[#FFFFFF]" />
+            {TestimonalsData.map((review) => (
+              <figure
+                key={review.id}
+                // The 2px inset stops the next slide's letters showing at the edge
+                className="flex w-full shrink-0 snap-start flex-col justify-start gap-8 px-0.5 md:justify-between md:gap-12"
+              >
+                <blockquote>
+                  <p className="text-[28px] leading-none tracking-[-0.03em] sm:text-[32px] lg:text-[40px]">
+                    “{review.description}”
+                  </p>
+                </blockquote>
+                <img
+                  src={review.image}
+                  alt=""
+                  draggable={false}
+                  className="mt-auto mb-2 aspect-[3/4] w-full max-w-90 object-cover object-center md:hidden"
+                />
+                {/* Right padding leaves room for the arrows on the same line */}
+                <figcaption className="flex min-h-11 items-end pr-28 pb-1 text-[20px] leading-tight tracking-[-0.05em] min-[480px]:text-[22px] md:text-[24px]">
+                  {review.name}
+                </figcaption>
+              </figure>
+            ))}
           </div>
         </div>
 
-        {/* Pagination */}
-        <div className="flex items-center gap-2.5 bg-[#EEC5C5] px-3 py-2 rounded-full">
-          {TestimonalsData.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => swiperRef.current?.slideTo(i)}
-              className={`h-2 cursor-pointer rounded-full transition-all duration-300 ${
-                i === activeIndex ? "w-6 bg-[#AC0404]" : "w-2 bg-[#AB7070]"
-              }`}
-            />
-          ))}
+        {/* Left & Right */}
+        <div data-reveal className={`${styles.reveal} absolute right-0 bottom-0 flex gap-2`}>
+          <ArrowButton
+            label="Previous review"
+            flip
+            disabled={ends.atStart}
+            onClick={() => goTo(currentSlide() - 1)}
+          />
+          <ArrowButton
+            label="Next review"
+            disabled={ends.atEnd}
+            onClick={() => goTo(currentSlide() + 1)}
+          />
         </div>
       </div>
     </div>
+  );
+}
+
+interface ArrowButtonProps {
+  label: string;
+  flip?: boolean;
+  disabled: boolean;
+  onClick: () => void;
+}
+
+function ArrowButton({ label, flip = false, disabled, onClick }: ArrowButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      disabled={disabled}
+      className="grid size-11 cursor-pointer place-items-center rounded-full bg-[#980000] text-white transition-[background-color,opacity] duration-300 enabled:hover:bg-[#760000] disabled:cursor-default disabled:opacity-40"
+    >
+      <svg
+        viewBox="0 0 16 16"
+        width="16"
+        height="16"
+        fill="none"
+        aria-hidden="true"
+        className={flip ? "-scale-x-100" : undefined}
+      >
+        <path
+          d="M3.333 8h9.334M8.667 4l4 4-4 4"
+          stroke="currentColor"
+          strokeWidth="1.333"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
   );
 }
