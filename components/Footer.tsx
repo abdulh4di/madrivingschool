@@ -20,9 +20,10 @@ export default function Footer() {
                 <Image
                   src={"/assets/Logo.png"}
                   alt=""
-                  height={100}
+                  height={90}
                   width={100}
                   className="w-20 lg:w-25 h-auto"
+                  loading="eager"
                 />
               </a>
               <h2 className="font-heading text-[40px] text-center md:text-[50px]">

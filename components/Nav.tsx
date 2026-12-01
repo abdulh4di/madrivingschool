@@ -18,9 +18,10 @@ export default function Nav() {
           <Image
             src={"/assets/Logo.png"}
             alt=""
-            height={100}
+            height={90}
             width={100}
             className="w-20 lg:w-25 h-auto"
+            loading="eager"
           />
         </a>
         <div className="flex gap-20">
