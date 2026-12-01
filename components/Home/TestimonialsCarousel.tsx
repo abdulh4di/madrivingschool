@@ -11,6 +11,7 @@ export default function TestimonialsCarousel() {
     <div className="flex gap-8 w-full items-center justify-center overflow-hidden pt-4 px-4 pb-16 lg:pb-4">
       <Swiper
         spaceBetween={24}
+        speed={0}
         pagination={{ clickable: true }}
         modules={[Pagination]}
         className="w-full pb-10"
@@ -23,9 +24,10 @@ export default function TestimonialsCarousel() {
           } as React.CSSProperties
         }
         breakpoints={{
-          300: { slidesPerView: 1 },
-          640: { slidesPerView: 2 },
-          1024: { slidesPerView: 3 },
+          // Slide animation on desktop only
+          300: { slidesPerView: 1, speed: 0 },
+          640: { slidesPerView: 2, speed: 0 },
+          1024: { slidesPerView: 3, speed: 300 },
         }}
       >
         <SwiperSlide className="h-auto!">

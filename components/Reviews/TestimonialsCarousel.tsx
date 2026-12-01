@@ -7,8 +7,11 @@ import { MdOutlineStar } from "react-icons/md";
 import TestimonalsData from "../data/TestimonialsData";
 import styles from "./TestimonialsCarousel.module.css";
 
-const scrollBehavior = (): ScrollBehavior =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+// No motion on phones and tablets, or when the visitor asks for reduced motion.
+const motionIsOff = () =>
+  window.matchMedia("(width < 1024px), (prefers-reduced-motion: reduce)").matches;
+
+const scrollBehavior = (): ScrollBehavior => (motionIsOff() ? "auto" : "smooth");
 
 export default function TestimonialsCarousel() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -20,7 +23,7 @@ export default function TestimonialsCarousel() {
   // Anything still below the fold fades in the first time it scrolls into view.
   useEffect(() => {
     const root = rootRef.current;
-    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!root || motionIsOff()) return;
 
     const items = Array.from(root.querySelectorAll<HTMLElement>("[data-reveal]")).filter(
       (el) => el.getBoundingClientRect().top > window.innerHeight,
@@ -121,7 +124,7 @@ export default function TestimonialsCarousel() {
           data-reveal="stars"
           role="img"
           aria-label="5 out of 5 stars"
-          className={`${styles.reveal} inline-flex gap-2 rounded-3xl bg-[#FDECEF] px-2 py-1 text-base text-[#FFC107]`}
+          className={`${styles.reveal} inline-flex gap-2 rounded-3xl bg-white px-2 py-1 text-base text-[#FFC107]`}
         >
           <MdOutlineStar />
           <MdOutlineStar />

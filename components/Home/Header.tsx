@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function Header() {
   return (
-    <header className="relative">
+    <header data-keep-motion className="relative">
       <div className="w-full py-8 pt-30 md:pt-40">
         <div className="max-w-7xl mx-auto px-5">
           <div className="flex flex-col gap-10 md:flex-row">

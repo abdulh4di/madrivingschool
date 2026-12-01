@@ -1,11 +1,22 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Preloader from "./Preloader";
 
 export default function PreloaderWrapper() {
+  const pathname = usePathname();
+  const [shownPath, setShownPath] = useState(pathname);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Switch the loader on during the same render as a page change,
+  // so the new page never flashes up before it.
+  if (shownPath !== pathname) {
+    setShownPath(pathname);
+    setIsLoading(true);
+  }
+
+  // Keep it up for at least a second, and on first load until everything has arrived.
   useEffect(() => {
     let hasLoaded = false;
     let timerComplete = false;
@@ -34,7 +45,7 @@ export default function PreloaderWrapper() {
       clearTimeout(timer);
       window.removeEventListener("load", handleLoad);
     };
-  }, []);
+  }, [pathname]);
 
   return isLoading && <Preloader />;
 }
